@@ -70,12 +70,16 @@ def test_stats_csv_first_data_line_is_canonical_header(
 
 
 def test_stats_csv_round_trip(tmp_path, stats_df, stamp):
+    import dynamo_rs
+
     p = tmp_path / "s.csv"
     pio.write_stats_csv(stats_df, p, stamp, subject_id="S001", fs=100.0)
     df, prov = pio.read_stats_csv(p)
     assert prov.format == 3
     assert prov.writer == "pydynamo"
-    assert prov.semantics == 16
+    # The kernel writes this file and stamps its own semantics version, not
+    # the one in the stamp passed in.
+    assert prov.semantics == dynamo_rs.SEMANTICS_VERSION
     assert list(df.columns) == STATS_CSV_HEADER.split(",")
     assert df["PeakFrequency"].tolist() == [12.5, 14.0]
     assert df["bbox_tl_s"].tolist() == [9.5, 19.5]
